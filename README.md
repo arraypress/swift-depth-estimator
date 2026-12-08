@@ -47,6 +47,26 @@ output and the upsampled map; `swift test` compares.
 On an M3 Max, release build, a 2048 × 1362 photograph takes 0.19 s from pixels to map and a
 640 × 425 one 0.07 s; loading the asset adds about 0.3 s to a process.
 
+## Depth Pro 2 (optional, research use only)
+
+`DepthProEstimator` runs Apple's Depth Pro 2 through Apple's own Core ML packages
+([apple/DepthPro2-coreml](https://huggingface.co/apple/DepthPro2-coreml)), as published: nothing is
+converted or re-hosted. It draws finer edges (hair, foliage, thin furniture) than Depth Anything V2
+Small, but its weights are under the
+[Apple Machine Learning Research Model License](https://github.com/apple-aiml-research/ml-depth-pro-2/blob/main/LICENSE_MODEL):
+non-commercial research only. An app that offers it must have the person accept those terms.
+
+```swift
+let pro = try await DepthProEstimator(contentsOf: packageURL)      // depthpro2-b_w4.mlpackage, compiled once beside it
+let (map, exact) = try await pro.depth(contentsOf: photoURL)       // the same DepthMap
+```
+
+The packages run at 16:9 sizes only (`res_854x480` by default, up to 1280×720). A picture of
+another shape is fitted whole inside the frame, the margins filled from its edge pixels and cut
+from the result, so nothing is cropped (`exact` is false). Values are inverse depth scaled by the
+focal length, 0 at infinity. On an M3 Max, Depth Pro 2 B takes 1.5 s per photo at 854×480 (2 GB)
+and 4.4 s at 1280×720 (8.7 GB), plus 2–3 s to load; the first load compiles the package (~20 s).
+
 ## The model
 
 Not bundled (102 MB). Export it from the authors' repo and checkpoint, or download the export:
@@ -66,4 +86,5 @@ The command-line tool is [`img depth`](https://github.com/arraypress/swift-img-c
 ## License
 
 MIT — see [LICENSE](LICENSE). Depth Anything V2 Small and its weights are Apache 2.0 (the Base
-and Large checkpoints are CC BY-NC 4.0 and are not used).
+and Large checkpoints are CC BY-NC 4.0 and are not used). Depth Pro 2 is not included: callers
+fetch Apple's packages themselves, under Apple's research-only licence.
